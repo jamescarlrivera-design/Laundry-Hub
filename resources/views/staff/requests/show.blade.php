@@ -244,7 +244,7 @@
         </span>
     </div>
 
-    {{-- Fulfillment Method 
+    {{-- Fulfillment Method --}}
     <div class="flex justify-between items-center mb-3">
         <span class="text-gray-600">
             Fulfillment Method
@@ -256,7 +256,7 @@
         </span>
     </div>
 
-    {{-- Pickup Fee 
+    {{-- Pickup Fee --}}
     <div class="flex justify-between items-center mb-4">
         <span class="text-gray-600">
             {{ $request->fulfillment_type === 'pickup' ? 'Pickup Fee' : 'Fulfillment Fee' }}

@@ -34,7 +34,17 @@ class ServiceSeeder extends Seeder
                 'price' => 150,
                 'status' => 'active',
             ],
-         
+
+
+            [
+                'service_name' => 'Pickup',
+                'description' => 'Laundry pickup service',
+                'pricing_type' => 'fixed',
+                'unit' => 'pickup',
+                'price' => 150.00,
+                'status' => 'active',
+            ],
+
         ];
 
         foreach ($services as $service) {

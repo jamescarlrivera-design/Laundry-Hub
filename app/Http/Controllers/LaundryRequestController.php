@@ -37,6 +37,8 @@ class LaundryRequestController extends Controller
             ->branch()
             ->pluck('branches.id');
 
+            
+
         // Prevent staff from viewing requests outside their assigned branches
         abort_unless($branchIds->contains($request->branch_id), 403);
 
@@ -45,8 +47,8 @@ class LaundryRequestController extends Controller
             'branch',
             'items.service',
             'pickupInformation',
-            
-    
+
+
         ]);
 
         return view('staff.requests.show', compact('request'));
@@ -69,10 +71,11 @@ class LaundryRequestController extends Controller
     }
 
 
-    public function staffdashboard(){
+    public function staffdashboard()
+    {
 
-     
-            $branchIds = auth()->user()
+
+        $branchIds = auth()->user()
             ->branch()
             ->pluck('branches.id');
 
@@ -80,35 +83,35 @@ class LaundryRequestController extends Controller
         $requests = LaundryRequest::whereIn('branch_id', $branchIds);
 
         $pendingRequests = (clone $requests)
-        ->where('status', 'pending')
-        ->count();
+            ->where('status', 'pending')
+            ->count();
 
         $processingRequests = (clone $requests)
-        ->where('status', 'processing')
-        ->count();
-        
+            ->where('status', 'processing')
+            ->count();
+
         $completedRequests = (clone $requests)
-        ->where('status', 'completed')
-        ->count();
+            ->where('status', 'completed')
+            ->count();
 
         $totalRequests = (clone $requests)
-        ->where('status', '!=', 'completed')
-        ->count();
+            ->where('status', '!=', 'completed')
+            ->count();
 
-         $statuses = $requests->with([
-        'customer',
-        'branch',
-        'items.service',
-        'pickupInformation'
-    ])->latest()->get();
+        $statuses = $requests->with([
+            'customer',
+            'branch',
+            'items.service',
+            'pickupInformation'
+        ])->latest()->get();
 
-    return view('staff.dashboard', compact(
-        'statuses',
-        'pendingRequests',
-        'totalRequests',
-        'processingRequests',
-        'completedRequests'
-    ));
+        return view('staff.dashboard', compact(
+            'statuses',
+            'pendingRequests',
+            'totalRequests',
+            'processingRequests',
+            'completedRequests'
+        ));
 
 
     }
@@ -150,6 +153,7 @@ class LaundryRequestController extends Controller
         return view('customer.requests.show', compact('laundryRequest'));
     }
 
+
     public function customerstore(StoreLaundryRequest $request)
     {
         $validated = $request->validated();
@@ -159,9 +163,19 @@ class LaundryRequestController extends Controller
             // Get the selected branch
             $branch = Branch::findOrFail($validated['branch_id']);
 
-            // Determine fulfillment fee
+            // Determine fulfillment fee from services table
             $fulfillmentType = $validated['fulfillment_type'];
-            $fulfillmentFee = $fulfillmentType === 'pickup' ? 50 : 0;
+
+            $fulfillmentFee = 0;
+
+            if ($fulfillmentType === 'pickup') {
+
+                $pickupService = Service::where('service_name', 'Pickup')
+                    ->where('status', 'active')
+                    ->firstOrFail();
+
+                $fulfillmentFee = (float) $pickupService->price;
+            }
 
             $total = 0;
 
@@ -193,8 +207,10 @@ class LaundryRequestController extends Controller
                 }
 
                 // Calculate individual service price
-                $unitPrice = (float) $service->pivot->price;
+                $unitPrice = (float) $service->price;
+
                 $quantity = (int) $item['quantity'];
+
                 $subtotal = $unitPrice * $quantity;
 
                 // Save individual service breakdown
@@ -226,9 +242,13 @@ class LaundryRequestController extends Controller
     }
 
 
+
     public function customercreate(Request $request)
     {
         $branch = Branch::findOrFail($request->query('branch_id'));
+        $pickupService = Service::where('service_name', 'Pickup')
+            ->where('status', 'active')
+            ->first();
 
         $services = $branch->services()
             ->wherePivot('is_active', true)
@@ -237,12 +257,12 @@ class LaundryRequestController extends Controller
 
         $selectedService = $request->query('service_id');
 
-          $pickupInformations = auth()->user()
-        ->pickupInformation()
-        ->get();
+        $pickupInformations = auth()->user()
+            ->pickupInformation()
+            ->get();
 
 
-  
+
 
 
 
@@ -250,7 +270,8 @@ class LaundryRequestController extends Controller
             'branch',
             'services',
             'selectedService',
-            'pickupInformations'
+            'pickupInformations',
+            'pickupService'
         ));
     }
 

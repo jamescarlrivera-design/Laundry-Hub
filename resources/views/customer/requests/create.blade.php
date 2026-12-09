@@ -105,12 +105,12 @@
 
                                             @foreach($services as $service)
                                                 <option value="{{ $service->id }}"
-                                                        data-price="{{ $service->pivot->price }}"
-                                                        data-unit="{{ $service->pivot->unit }}"
+                                                        data-price="{{ $service->price }}"
+                                                        data-unit="{{ $service->unit }}"
                                                     {{ old('items.0.service_id', $selectedService) == $service->id ? 'selected' : '' }}>
 
                                                     {{ $service->service_name }}
-                                                    - ₱{{ number_format($service->pivot->price, 2) }}/{{ $service->pivot->unit }}
+                                                    - ₱{{ number_format($service->price, 2) }}/{{ $service->unit }}
 
                                                 </option>
                                             @endforeach
@@ -204,10 +204,10 @@
                                         @foreach($services as $service)
                                          @if($service->service_name !== 'Pickup')
                                             <option value="{{ $service->id }}"
-                                                    data-price="{{ $service->pivot->price }}"
-                                                    data-unit="{{ $service->pivot->unit }}">
+                                                    data-price="{{ $service->price }}"
+                                                    data-unit="{{ $service->unit }}">
                                                 {{ $service->service_name }}
-                                                - ₱{{ number_format($service->pivot->price, 2) }}/{{ $service->pivot->unit }}
+                                                - ₱{{ number_format($service->price, 2) }}/{{ $service->unit }}
                                             </option>
                                              @endif
                                         @endforeach
@@ -281,7 +281,7 @@
             <input type="radio"
                    name="fulfillment_type"
                    value="pickup"
-                   data-fee="50"
+                   data-fee="{{ $pickupService?->price ?? 0 }}"
                    class="fulfillment-radio peer sr-only"
                    {{ old('fulfillment_type', 'walk_in') == 'pickup' ? 'checked' : '' }}
                    required>
@@ -307,7 +307,7 @@
                     </div>
 
                     <span class="font-bold text-blue-600">
-                        ₱50.00
+                        ₱{{ number_format($pickupService?->price ?? 0, 2) }}
                     </span>
                 </div>
 

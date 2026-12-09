@@ -79,11 +79,11 @@
                                 <div class="flex items-baseline gap-1 mt-1">
 
                                     <span class="text-3xl font-bold text-blue-600">
-                                        ₱{{ number_format($service->pivot->price, 2) }}
+                                        ₱{{ number_format($service->price, 2) }}
                                     </span>
 
                                     <span class="text-sm text-gray-500">
-                                        / {{ $service->pivot->unit }}
+                                        / {{ $service->unit }}
                                     </span>
 
                                 </div>
