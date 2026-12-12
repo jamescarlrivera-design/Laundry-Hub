@@ -36,6 +36,6 @@ class RequestItem extends Model
     // Each item belongs to one service
     public function service(): BelongsTo
     {
-        return $this->belongsTo(Service::class);
+        return $this->belongsTo(Service::class, 'service_id');
     }
 }

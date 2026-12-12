@@ -16,8 +16,17 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): View
     {
+         $user = auth()->user();
+        $layout = match ($user->role) {
+        'admin' => 'layouts.admin',
+        'staff' => 'layouts.staff',
+        'customer' => 'layouts.customer',
+        default => abort(403, 'Unauthorized access'),
+    };
+
         return view('profile.edit', [
             'user' => $request->user(),
+            'layout' => $layout,
         ]);
     }
 

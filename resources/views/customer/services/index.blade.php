@@ -1,5 +1,9 @@
 
-<x-app-layout>
+@extends('layouts.customer')
+
+
+@section('content')
+
 
     <div class="max-w-4xl mx-auto px-6 py-8">
 
@@ -104,4 +108,4 @@
 
     </div>
 
-</x-app-layout>
+@endsection

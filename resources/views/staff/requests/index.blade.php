@@ -41,9 +41,7 @@
                             <form action="{{ route('staff.requests.index') }}" method="GET">
 
                                 <select name="status" onchange="this.form.submit()"
-                                    class="border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-blue-500">
-
-                                    <option value="">All Requests</option>
+                                    class="border border-gray-300 rounded-lg px-4 py-2 font-semibold text-gray-700">
 
                                     @foreach(['pending', 'approved', 'processing', 'completed', 'cancelled'] as $status)
                                         <option value="{{ $status }}" {{ request('status') == $status ? 'selected' : '' }}>
@@ -55,17 +53,8 @@
 
                             </form>
 
-
-
                         </div>
 
-                        {{-- Your branch content here --}}
-
-                    </div>
-
-
-
-                    {{-- Your branch content here --}}
 
                 </div>
 
@@ -96,7 +85,7 @@
 
                         <tr class="hover:bg-gray-50">
 
-                            <td class="p-4 font-medium text-gray-800">
+                            <td class="p-8 font-medium text-gray-800">
                                 #{{ $request->id }}
                             </td>
 

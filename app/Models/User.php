@@ -22,7 +22,6 @@ class User extends Authenticatable
         'name',
         'email',
         'mobile_number',
-        'address',
         'role',
         'password',
     ];
@@ -59,6 +58,12 @@ class User extends Authenticatable
     public function pickupInformation()
     {
         return $this->hasMany(PickupInformation::class);
+    }
+
+    public function branches()
+    {
+        return $this->belongsToMany(Branch::class)
+            ->withTimestamps();
     }
 
 }

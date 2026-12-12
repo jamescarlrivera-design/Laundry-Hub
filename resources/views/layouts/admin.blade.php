@@ -22,12 +22,17 @@
 
             <nav class="p-4 space-y-2">
 
+                <a href="{{ route('profile.edit') }}"
+                    class="block px-4 py-3 rounded-lg text-gray-300 hover:bg-blue-700 hover:text-white">
+                    Profile
+                </a>
+
                 <a href="{{ route('admin.dashboard') }}"
                     class="block px-4 py-3 rounded-lg text-gray-300 hover:bg-blue-700 hover:text-white">
                     Dashboard
                 </a>
 
-                <a href="#" class="block px-4 py-3 rounded-lg text-gray-300 hover:bg-blue-700 hover:text-white">
+                <a href="{{ route('admin.requests.index') }}" class="block px-4 py-3 rounded-lg text-gray-300 hover:bg-blue-700 hover:text-white">
                     Laundry Requests
                 </a>
 
@@ -39,7 +44,7 @@
                     Services
                 </a>
 
-                <a href="#" class="block px-4 py-3 rounded-lg text-gray-300 hover:bg-blue-700 hover:text-white">
+                <a href="{{ route('admin.employees.index') }}" class="block px-4 py-3 rounded-lg text-gray-300 hover:bg-blue-700 hover:text-white">
                     Staff Management
                 </a>
 

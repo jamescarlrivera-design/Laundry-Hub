@@ -68,7 +68,7 @@ class LaundryRequestController extends Controller
             'branch_id' => ['required', 'exists:branches,id'],
             'fulfillment_type' => ['required', 'in:pickup,walk_in'],
             'status' => ['required', 'in:pending,approved,processing,completed,cancelled'],
-            'notes' => ['nullable', 'string', 'max:1000'],
+      
         ]);
 
         $laundryRequest->update($validated);
@@ -108,7 +108,7 @@ class LaundryRequestController extends Controller
             })
             ->paginate(10)
             ->withQueryString();
-        
+
 
         return view('staff.requests.index', compact('requests'));
     }
@@ -212,12 +212,16 @@ class LaundryRequestController extends Controller
 
 
     // Display logged-in customer's requests
-    public function customerindex()
+    public function customerindex(Request $request)
     {
         $requests = LaundryRequest::with('customer', 'items.service')
             ->where('customer_id', auth()->id())
+            ->when($request->status, function ($query, $status) {
+                $query->where('status', $status);
+            })
             ->latest()
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         return view('customer.requests.index', compact('requests'));
     }
@@ -239,6 +243,8 @@ class LaundryRequestController extends Controller
     }
 
 
+
+
     public function customerstore(StoreLaundryRequest $request)
     {
         $validated = $request->validated();
@@ -248,40 +254,35 @@ class LaundryRequestController extends Controller
             // Get the selected branch
             $branch = Branch::findOrFail($validated['branch_id']);
 
-            // Determine fulfillment fee from services table
+            // Determine fulfillment type
             $fulfillmentType = $validated['fulfillment_type'];
 
-            $fulfillmentFee = 0;
-
-            if ($fulfillmentType === 'pickup') {
-
-                $pickupService = Service::where('service_name', 'Pickup')
-                    ->where('status', 'active')
-                    ->firstOrFail();
-
-                $fulfillmentFee = (float) $pickupService->price;
-            }
-
-            $total = 0;
-
-            // Create parent request
+            // Create parent laundry request first
             $order = LaundryRequest::create([
                 'customer_id' => auth()->id(),
                 'branch_id' => $branch->id,
                 'fulfillment_type' => $fulfillmentType,
-                'fulfillment_fee' => $fulfillmentFee,
+
+                // Pickup price will be stored in request_items instead
+                'fulfillment_fee' => 0,
+
                 'pickup_information_id' => $validated['pickup_information_id'] ?? null,
                 'status' => 'pending',
                 'notes' => $validated['notes'] ?? null,
             ]);
 
-            // Create request items
+            $total = 0;
+
+            // Create regular laundry request items
             foreach ($validated['items'] as $item) {
 
                 // Get service assigned to this branch
+                // Exclude Pickup to prevent duplicate charges
                 $service = $branch->services()
                     ->wherePivot('is_active', true)
                     ->where('services.id', $item['service_id'])
+                    ->where('services.status', 'active')
+                    ->where('services.service_name', '!=', 'Pickup')
                     ->first();
 
                 // Check service availability
@@ -291,14 +292,12 @@ class LaundryRequestController extends Controller
                     ]);
                 }
 
-                // Calculate individual service price
+                // Calculate service price
                 $unitPrice = (float) $service->price;
-
                 $quantity = (int) $item['quantity'];
-
                 $subtotal = $unitPrice * $quantity;
 
-                // Save individual service breakdown
+                // Save regular request item
                 $order->items()->create([
                     'service_id' => $service->id,
                     'quantity' => $quantity,
@@ -306,14 +305,31 @@ class LaundryRequestController extends Controller
                     'subtotal' => $subtotal,
                 ]);
 
-                // Add subtotal to grand total
                 $total += $subtotal;
             }
 
-            // Add fulfillment fee
-            $total += $fulfillmentFee;
+            // Save Pickup as a request item if pickup was selected
+            if ($fulfillmentType === 'pickup') {
 
-            // Update parent request total
+                $pickupService = $branch->services()
+                    ->wherePivot('is_active', true)
+                    ->where('services.service_name', 'Pickup')
+                    ->where('services.status', 'active')
+                    ->firstOrFail();
+
+                $pickupPrice = (float) $pickupService->price;
+
+                $order->items()->create([
+                    'service_id' => $pickupService->id,
+                    'quantity' => 1,
+                    'unit_price' => $pickupPrice,
+                    'subtotal' => $pickupPrice,
+                ]);
+
+                $total += $pickupPrice;
+            }
+
+            // Update grand total
             $order->update([
                 'total_amount' => $total,
             ]);
@@ -325,6 +341,8 @@ class LaundryRequestController extends Controller
             ->route('customer.requests.index')
             ->with('success', 'Laundry request submitted successfully!');
     }
+
+
 
 
 
@@ -363,11 +381,14 @@ class LaundryRequestController extends Controller
 
 
 
-
+     // This is for customer viewing services per branch if active
     public function branchServices(Branch $branch)
     {
         // Get active services assigned to this branch
-        $services = $branch->services()->get();
+        $services = $branch->services()
+        ->where('service_name', '!=', 'Pickup')
+        ->where('status', 'active')
+        ->get();
 
         return view('customer.branches.services', compact(
             'branch',

@@ -1,12 +1,7 @@
+@extends('layouts.customer')
+ @section('content')
+ 
 
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800">
-            Create Laundry Request
-        </h2>
-    </x-slot>
-
-    
 
     <div class="py-8 bg-gray-50 min-h-screen">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -710,4 +705,4 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 
-</x-app-layout>
+@endsection

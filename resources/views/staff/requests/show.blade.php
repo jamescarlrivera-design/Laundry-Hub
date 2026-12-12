@@ -32,66 +32,66 @@
         {{-- Customer and Request Information --}}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
 
-           {{-- Customer Information --}}
-<div class="bg-white border rounded-xl shadow-sm p-6">
+            {{-- Customer Information --}}
+            <div class="bg-white border rounded-xl shadow-sm p-6">
 
-    <h2 class="text-lg font-bold text-gray-800 mb-5">
-        Customer Information
-    </h2>
+                <h2 class="text-lg font-bold text-gray-800 mb-5">
+                    Customer Information
+                </h2>
 
-    <div class="space-y-4">
+                <div class="space-y-4">
 
-        {{-- Customer Name --}}
-        <div>
-            <p class="text-sm text-gray-500">Customer Name</p>
-            <p class="font-semibold text-gray-800">
-                {{ $request->customer->name ?? 'Unknown Customer' }}
-            </p>
-        </div>
+                    {{-- Customer Name --}}
+                    <div>
+                        <p class="text-sm text-gray-500">Customer Name</p>
+                        <p class="font-semibold text-gray-800">
+                            {{ $request->customer->name ?? 'Unknown Customer' }}
+                        </p>
+                    </div>
 
-        {{-- Email --}}
-        <div>
-            <p class="text-sm text-gray-500">Email Address</p>
-            <p class="font-medium text-gray-800">
-                {{ $request->customer->email ?? 'Not provided' }}
-            </p>
-        </div>
+                    {{-- Email --}}
+                    <div>
+                        <p class="text-sm text-gray-500">Email Address</p>
+                        <p class="font-medium text-gray-800">
+                            {{ $request->customer->email ?? 'Not provided' }}
+                        </p>
+                    </div>
 
-        {{-- Contact Number --}}
-        <div>
+                    {{-- Contact Number --}}
+                    <div>
 
-            <p class="text-sm text-gray-500">Contact Number</p>
-            <p class="font-medium text-gray-800">
-                {{ $request->pickupInformation->contact_number ?? 'Not provided' }}
-            </p>
-        </div>
+                        <p class="text-sm text-gray-500">Contact Number</p>
+                        <p class="font-medium text-gray-800">
+                            {{ $request->pickupInformation->contact_number ?? 'Not provided' }}
+                        </p>
+                    </div>
 
-        {{-- Pickup Address --}}
-        <div>
-            <p class="text-sm text-gray-500">Pickup Address</p>
-            <p class="font-medium text-gray-800">
-                {{ $request->pickupInformation->address ?? 'Not provided' }}
-            </p>
-        </div>
+                    {{-- Pickup Address --}}
+                    <div>
+                        <p class="text-sm text-gray-500">Pickup Address</p>
+                        <p class="font-medium text-gray-800">
+                            {{ $request->pickupInformation->address ?? 'Not provided' }}
+                        </p>
+                    </div>
 
-        {{-- Landmark --}}
-        <div>
-            <p class="text-sm text-gray-500">Landmark</p>
-            <p class="font-medium text-gray-800">
-                {{ $request->pickupInformation->landmark ?? 'Not provided' }}
-            </p>
-        </div>
+                    {{-- Landmark --}}
+                    <div>
+                        <p class="text-sm text-gray-500">Landmark</p>
+                        <p class="font-medium text-gray-800">
+                            {{ $request->pickupInformation->landmark ?? 'Not provided' }}
+                        </p>
+                    </div>
 
-        {{-- Additional Instructions --}}
-        <div>
-            <p class="text-sm text-gray-500">Additional Instructions</p>
-            <p class="font-medium text-gray-800">
-                {{ $request->pickupInformation->additional_instructions ?? 'None' }}
-            </p>
-        </div>
+                    {{-- Additional Instructions --}}
+                    <div>
+                        <p class="text-sm text-gray-500">Additional Instructions</p>
+                        <p class="font-medium text-gray-800">
+                            {{ $request->pickupInformation->additional_instructions ?? 'None' }}
+                        </p>
+                    </div>
 
-    </div>
-</div>
+                </div>
+            </div>
 
             {{-- Request Information --}}
             <div class="bg-white border rounded-xl shadow-sm p-6">
@@ -127,19 +127,19 @@
                         <p class="text-sm text-gray-500">Status</p>
 
                         <span class="inline-flex px-3 py-1 mt-1 rounded-full text-xs font-semibold
-                            @if($request->status === 'pending')
-                                bg-yellow-100 text-yellow-700
-                            @elseif($request->status === 'approved')
-                                bg-blue-100 text-blue-700
-                            @elseif($request->status === 'processing')
-                                bg-indigo-100 text-indigo-700
-                            @elseif($request->status === 'completed')
-                                bg-green-100 text-green-700
-                            @elseif($request->status === 'cancelled')
-                                bg-red-100 text-red-700
-                            @else
-                                bg-gray-100 text-gray-700
-                            @endif">
+                                        @if($request->status === 'pending')
+                                            bg-yellow-100 text-yellow-700
+                                        @elseif($request->status === 'approved')
+                                            bg-blue-100 text-blue-700
+                                        @elseif($request->status === 'processing')
+                                            bg-indigo-100 text-indigo-700
+                                        @elseif($request->status === 'completed')
+                                            bg-green-100 text-green-700
+                                        @elseif($request->status === 'cancelled')
+                                            bg-red-100 text-red-700
+                                        @else
+                                            bg-gray-100 text-gray-700
+                                        @endif">
 
                             {{ ucfirst($request->status) }}
 
@@ -182,7 +182,9 @@
 
                     <tbody class="divide-y">
 
-                        @forelse($request->items as $item)
+                        @forelse($request->items->filter(function ($item) {
+                                return $item->service->service_name !== 'Pickup';
+                            }) as $item)
 
                             <tr>
                                 <td class="px-6 py-4">
@@ -220,135 +222,148 @@
 
             </div>
 
-            
-{{-- Order Summary --}}
-<div class="p-6 border-t bg-gray-50">
 
-    @php
-        $serviceTotal = $request->items->sum('subtotal');
-        $pickupFee = $request->fulfillment_fee ?? 0;
-    @endphp
+            {{-- Order Summary --}}
+            <div class="p-6 border-t bg-gray-50">
 
-    <h3 class="text-lg font-bold text-gray-800 mb-5">
-        Order Summary
-    </h3>
+                @php
+                    $serviceTotal = $request->items->sum('subtotal');
+                    $pickupFee = $request->fulfillment_fee ?? 0;
+                @endphp
 
-    {{-- Service Subtotal --}}
-    <div class="flex justify-between items-center mb-3">
-        <span class="text-gray-600">
-            Services Subtotal
-        </span>
+                <h3 class="text-lg font-bold text-gray-800 mb-5">
+                    Order Summary
+                </h3>
 
-        <span class="font-medium text-gray-800">
-            ₱{{ number_format($serviceTotal, 2) }}
-        </span>
-    </div>
+                {{-- Service Subtotal --}}
+                <div class="flex justify-between items-center mb-3">
+                    <span class="text-gray-600">
+                        Services Subtotal
+                    </span>
 
-    {{-- Fulfillment Method --}}
-    <div class="flex justify-between items-center mb-3">
-        <span class="text-gray-600">
-            Fulfillment Method
-        </span>
+                    <span class="font-medium text-gray-800">
+                        ₱{{ number_format($serviceTotal, 2) }}
+                    </span>
+                </div>
 
-        <span class="font-semibold
-            {{ $request->fulfillment_type === 'pickup' ? 'text-blue-600' : 'text-green-600' }}">
-            {{ $request->fulfillment_type === 'pickup' ? '🚚 Pickup' : '🏪 Walk-in' }}
-        </span>
-    </div>
+                {{-- Fulfillment Method --}}
+                <div class="flex justify-between items-center mb-3">
+                    <span class="text-gray-600">
+                        Fulfillment Method
+                    </span>
 
-    {{-- Pickup Fee --}}
-    <div class="flex justify-between items-center mb-4">
-        <span class="text-gray-600">
-            {{ $request->fulfillment_type === 'pickup' ? 'Pickup Fee' : 'Fulfillment Fee' }}
-        </span>
+                    <span class="font-semibold
+                        {{ $request->fulfillment_type === 'pickup' ? 'text-blue-600' : 'text-green-600' }}">
+                        {{ $request->fulfillment_type === 'pickup' ? '🚚 Pickup' : '🏪 Walk-in' }}
+                    </span>
+                </div>
 
-        <span class="font-medium {{ $pickupFee > 0 ? 'text-blue-600' : 'text-green-600' }}">
-            {{ $pickupFee > 0 ? '+' : '' }}₱{{ number_format($pickupFee, 2) }}
-        </span>
-    </div> 
-    
+                {{-- Pickup Fee --}}
+                @php
+                    $pickupFee = $request->items
+                        ->filter(
+                            fn($item) =>
+                                $item->service &&
+                                strtolower($item->service->service_name) === 'pickup'
+                        )
+                        ->sum('subtotal');
+                @endphp
 
-    {{-- Grand Total --}}
-    <div class="border-t border-gray-300 pt-4 flex justify-between items-center">
+                @if($request->fulfillment_type === 'pickup')
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-gray-500">
+                            Pickup Fee
+                        </span>
 
-        <span class="font-bold text-gray-800 text-lg">
-            Grand Total
-        </span>
-
-        <span class="text-3xl font-bold text-blue-700">
-            ₱{{ number_format($request->total_amount, 2) }}
-        </span>
-
-    </div>
-
-</div>
-
-
-        </div>
-
-        {{-- Customer Notes --}}
-        @if($request->notes)
-            <div class="bg-white border rounded-xl shadow-sm p-6 mt-6">
-
-                <h2 class="text-lg font-bold text-gray-800 mb-3">
-                    Customer Notes
-                </h2>
-
-                <p class="text-gray-600">
-                    {{ $request->notes }}
-                </p>
+                        <span class="font-medium text-gray-800">
+                            ₱{{ number_format($pickupFee, 2) }}
+                        </span>
+                    </div>
+                @endif
 
             </div>
-        @endif
 
 
+            {{-- Grand Total --}}
+            <div class="border-t border-gray-300 pt-4 flex justify-between items-center">
 
-        <div class="pt-4 border-t">
+                <span class="font-bold text-gray-800 text-lg">
+                    Grand Total
+                </span>
 
-            <form action="{{ route('staff.requests.update-status', $request->id) }}" method="POST">
+                <span class="text-3xl font-bold text-blue-700">
+                    ₱{{ number_format($request->total_amount, 2) }}
+                </span>
 
-                @csrf
-                @method('PATCH')
-
-                <label class="block text-sm font-semibold text-gray-700 mb-2">
-                    Update Request Status
-                </label>
-
-                <select name="status"
-                    class="w-full border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 mb-3">
-
-                    <option value="pending" @selected($request->status === 'pending')>
-                        Pending
-                    </option>
-
-                    <option value="approved" @selected($request->status === 'approved')>
-                        Approved
-                    </option>
-
-                    <option value="processing" @selected($request->status === 'processing')>
-                        Processing
-                    </option>
-
-                    <option value="completed" @selected($request->status === 'completed')>
-                        Completed
-                    </option>
-
-                    <option value="cancelled" @selected($request->status === 'cancelled')>
-                        Cancelled
-                    </option>
-
-                </select>
-
-              
-
-                <button type="submit"
-                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition">
-                    Update Status
-                </button>
-
-            </form>
+            </div>
 
         </div>
+
+
+    </div>
+
+    {{-- Customer Notes --}}
+    @if($request->notes)
+        <div class="bg-white border rounded-xl shadow-sm p-6 mt-6">
+
+            <h2 class="text-lg font-bold text-gray-800 mb-3">
+                Customer Notes
+            </h2>
+
+            <p class="text-gray-600">
+                {{ $request->notes }}
+            </p>
+
+        </div>
+    @endif
+
+
+
+    <div class="pt-4 border-t">
+
+        <form action="{{ route('staff.requests.update-status', $request->id) }}" method="POST">
+
+            @csrf
+            @method('PATCH')
+
+            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                Update Request Status
+            </label>
+
+            <select name="status" class="w-full border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 mb-3">
+
+                <option value="pending" @selected($request->status === 'pending')>
+                    Pending
+                </option>
+
+                <option value="approved" @selected($request->status === 'approved')>
+                    Approved
+                </option>
+
+                <option value="processing" @selected($request->status === 'processing')>
+                    Processing
+                </option>
+
+                <option value="completed" @selected($request->status === 'completed')>
+                    Completed
+                </option>
+
+                <option value="cancelled" @selected($request->status === 'cancelled')>
+                    Cancelled
+                </option>
+
+            </select>
+
+
+
+            <button type="submit"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition">
+                Update Status
+            </button>
+
+        </form>
+
+    </div>
 
     </div>
 @endsection

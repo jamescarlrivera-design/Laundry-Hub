@@ -7,6 +7,7 @@ use App\Http\Controllers\RequestItemController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\AdminController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -29,6 +30,9 @@ Route::middleware(['auth', 'role:admin'])
     ->name('admin.')
     ->group(function () {
 
+        Route::resource('employees', AdminController::class)
+            ->only(['index', 'create', 'store', 'show', 'edit', 'update']);
+        
         Route::get('/branches/create', [BranchController::class, 'create'])
             ->name('branches.create');
 
@@ -147,6 +151,7 @@ Route::middleware(['auth', 'role:customer'])
     ->name('customer.')
     ->group(function () {
         //to show requests order
+        
         Route::get('/requests/create', [LaundryRequestController::class, 'customercreate'])
             ->name('requests.create');
 
