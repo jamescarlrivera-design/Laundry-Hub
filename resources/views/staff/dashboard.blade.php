@@ -1,6 +1,6 @@
 
-<x-app-layout>
-
+@extends('layouts.staff')
+@section('content')
     <div class="max-w-7xl mx-auto px-6 py-8">
 
         {{-- Header --}}
@@ -211,4 +211,4 @@
 
     </div>
 
-</x-app-layout>
+@endsection

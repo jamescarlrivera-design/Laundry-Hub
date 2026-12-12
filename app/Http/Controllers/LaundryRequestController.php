@@ -9,13 +9,92 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Branch;
 use App\Models\PickupInformation;
 use App\Http\Requests\UpdateLaundryRequestStatus;
-
+use Illuminate\Support\Facades\Gate;
 class LaundryRequestController extends Controller
 {
 
-
-    public function staffIndex()
+    public function adminIndex(Request $request)
     {
+        // Check if admin is allowed to view all requests
+        Gate::authorize('viewAny', LaundryRequest::class);
+
+        // Get all branches for the filter dropdown
+        $branches = Branch::orderBy('name')->get();
+
+        // Retrieve requests from all branches
+        $query = LaundryRequest::with([
+            'customer',
+            'branch',
+            'items.service'
+        ]);
+
+        // Filter by branch if selected
+        if ($request->filled('branch_id')) {
+            $query->where('branch_id', $request->branch_id);
+        }
+
+        $requests = $query
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('admin.requests.index', compact('requests', 'branches'));
+    }
+
+
+    public function adminShow(LaundryRequest $laundryRequest)
+    {
+        Gate::authorize('view', $laundryRequest);
+
+        $laundryRequest->load([
+            'customer',
+            'branch',
+            'items.service',
+            'pickupInformation'
+        ]);
+
+
+
+
+        return view('admin.requests.show', compact('laundryRequest'));
+    }
+
+
+    public function adminUpdate(Request $request, LaundryRequest $laundryRequest)
+    {
+        Gate::authorize('update', $laundryRequest);
+
+        $validated = $request->validate([
+            'branch_id' => ['required', 'exists:branches,id'],
+            'fulfillment_type' => ['required', 'in:pickup,walk_in'],
+            'status' => ['required', 'in:pending,approved,processing,completed,cancelled'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $laundryRequest->update($validated);
+
+        return redirect()
+            ->route('admin.requests.show', $laundryRequest)
+            ->with('success', 'Laundry request updated successfully.');
+    }
+
+
+    public function adminDestroy(LaundryRequest $laundryRequest)
+    {
+        Gate::authorize('delete', $laundryRequest);
+
+        $laundryRequest->delete();
+
+        return redirect()
+            ->route('admin.requests.index')
+            ->with('success', 'Laundry request deleted successfully.');
+    }
+
+
+    public function staffIndex(Request $request)
+    {
+
+
         $branchId = auth()->user()->branch_id;
 
         $requests = LaundryRequest::with([
@@ -24,8 +103,12 @@ class LaundryRequestController extends Controller
             'items.service'
         ])
             ->where('branch_id', $branchId)
-            ->latest()
-            ->paginate(10);
+            ->when($request->status, function ($query, $status) {
+                $query->where('status', $status);
+            })
+            ->paginate(10)
+            ->withQueryString();
+        
 
         return view('staff.requests.index', compact('requests'));
     }
@@ -33,14 +116,16 @@ class LaundryRequestController extends Controller
 
     public function staffShow(LaundryRequest $request)
     {
+
+        Gate::authorize('view', $request);
+
         $branchIds = auth()->user()
             ->branch()
             ->pluck('branches.id');
 
-            
 
-        // Prevent staff from viewing requests outside their assigned branches
-        abort_unless($branchIds->contains($request->branch_id), 403);
+
+
 
         $request->load([
             'customer',

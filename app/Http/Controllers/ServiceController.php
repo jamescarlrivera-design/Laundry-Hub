@@ -26,7 +26,7 @@ class ServiceController extends Controller
         return view('customer.services.index', compact('services'));
     }
 
-  
+
 
     // Show create service form
     public function create()
@@ -35,24 +35,38 @@ class ServiceController extends Controller
     }
 
     // Save new service
+
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => [
+            'service_name' => [
                 'required',
                 'string',
                 'max:255',
-                'unique:services,name',
+                'unique:services,service_name',
             ],
+
             'description' => [
                 'nullable',
                 'string',
             ],
+
+            'pricing_type' => [
+                'required',
+                Rule::in(['per_kg', 'per_piece', 'fixed']),
+            ],
+
+            'unit' => [
+                'required',
+                Rule::in(['kg', 'piece', 'load', 'pair']),
+            ],
+
             'price' => [
                 'required',
                 'numeric',
                 'min:0',
             ],
+
             'status' => [
                 'required',
                 Rule::in(['active', 'inactive']),
@@ -79,24 +93,38 @@ class ServiceController extends Controller
     }
 
     // Update service
+
     public function update(Request $request, Service $service)
     {
         $validated = $request->validate([
-            'name' => [
+            'service_name' => [
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('services', 'name')->ignore($service->id),
+                Rule::unique('services', 'service_name')->ignore($service->id),
             ],
+
             'description' => [
                 'nullable',
                 'string',
             ],
+
+            'pricing_type' => [
+                'required',
+                Rule::in(['per_kg', 'per_piece', 'fixed']),
+            ],
+
+            'unit' => [
+                'required',
+                Rule::in(['kg', 'piece', 'load', 'pair']),
+            ],
+
             'price' => [
                 'required',
                 'numeric',
                 'min:0',
             ],
+
             'status' => [
                 'required',
                 Rule::in(['active', 'inactive']),
@@ -109,6 +137,7 @@ class ServiceController extends Controller
             ->route('admin.services.index')
             ->with('success', 'Service updated successfully!');
     }
+
 
     // Delete service
     public function destroy(Service $service)

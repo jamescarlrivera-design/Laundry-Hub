@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreBranchRequest;
 use App\Models\Branch;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -19,9 +20,9 @@ class BranchController extends Controller
 
     public function customerindex()
     {
-         $branches = Branch::where('status', 'active')
-        ->latest()
-        ->paginate(9);
+        $branches = Branch::where('status', 'active')
+            ->latest()
+            ->paginate(9);
 
         return view('customer.branches.index', compact('branches'));
     }
@@ -33,16 +34,9 @@ class BranchController extends Controller
     }
 
     // Save new branch
-    public function store(Request $request)
+    public function store(StoreBranchRequest $request)
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'branch_code' => ['required', 'string', 'max:50', 'unique:branches,branch_code'],
-            'address' => ['required', 'string'],
-            'phone' => ['nullable', 'string', 'max:20'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'status' => ['required', Rule::in(['active', 'inactive'])],
-        ]);
+        $validated = $request->validated();
 
         Branch::create($validated);
 
@@ -54,7 +48,22 @@ class BranchController extends Controller
     // Display individual branch
     public function show(Branch $branch)
     {
-        $branch->load('services', 'laundryRequests');
+        $branch->loadCount([
+            'laundryRequests',
+            'laundryRequests as pending_requests_count' => function ($query) {
+                $query->where('status', 'pending');
+            },
+            'laundryRequests as completed_requests_count' => function ($query) {
+                $query->where('status', 'completed');
+            },
+
+            'laundryRequests as processing_requests_count' => function ($query) {
+                $query->where('status', 'processing');
+            },
+            'laundryRequests as cancelled_requests_count' => function ($query) {
+                $query->where('status', 'cancelled');
+            },
+        ]);
 
         return view('admin.branches.show', compact('branch'));
     }
@@ -70,12 +79,14 @@ class BranchController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+
             'branch_code' => [
                 'required',
                 'string',
                 'max:50',
                 Rule::unique('branches', 'branch_code')->ignore($branch->id),
             ],
+
             'address' => ['required', 'string'],
             'phone' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'email', 'max:255'],

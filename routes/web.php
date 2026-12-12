@@ -6,7 +6,7 @@ use App\Http\Controllers\LaundryRequestController;
 use App\Http\Controllers\RequestItemController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\BranchController;
-
+use App\Http\Controllers\DashboardController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -29,9 +29,88 @@ Route::middleware(['auth', 'role:admin'])
     ->name('admin.')
     ->group(function () {
 
-        Route::resource('branches', BranchController::class);
+        Route::get('/branches/create', [BranchController::class, 'create'])
+            ->name('branches.create');
 
+        Route::get('/branches/edit/{branch}', [BranchController::class, 'edit'])
+            ->name('branches.edit');
+
+        Route::post('/branches/store', [BranchController::class, 'store'])
+            ->name('branches.store');
+
+        Route::put('/branches/{branch}', [BranchController::class, 'update'])
+            ->name('branches.update');
+
+        Route::get('/branches/index', [BranchController::class, 'index'])
+            ->name('branches.index');
+
+        Route::get('/branches/{branch}', [BranchController::class, 'show'])
+            ->name('branches.show');
+
+
+
+
+
+
+        Route::get('/services', [ServiceController::class, 'index'])
+            ->name('services.index');
+
+        Route::get('/services/create', [ServiceController::class, 'create'])
+            ->name('services.create');
+
+        Route::post('/services/store', [ServiceController::class, 'store'])
+            ->name('services.store');
+
+        Route::get('/services/edit/{service}', [ServiceController::class, 'edit'])
+            ->name('services.edit');
+
+        Route::put('/services/update/{service}', [ServiceController::class, 'update'])
+            ->name('services.update');
+
+
+
+
+        Route::get('/requests', [LaundryRequestController::class, 'adminIndex'])
+            ->name('requests.index');
+
+        Route::get('/requests/{laundryRequest}', [LaundryRequestController::class, 'adminShow'])
+            ->name('requests.show');
+
+        Route::put('/requests/{laundryRequest}', [LaundryRequestController::class, 'adminUpdate'])
+            ->name('requests.update');
+
+        Route::delete('/requests/{laundryRequest}', [LaundryRequestController::class, 'adminDestroy'])
+            ->name('requests.destroy');
     });
+
+
+Route::middleware(['auth'])->group(function () {
+
+    // Admin Dashboard
+    Route::get('/admin/dashboard', [
+        DashboardController::class,
+        'adminDashboard'
+    ])->middleware('role:admin')
+        ->name('admin.dashboard');
+
+    // Staff Dashboard
+    Route::get('/staff/dashboard', [
+        DashboardController::class,
+        'staffDashboard'
+    ])->middleware('role:staff')
+        ->name('staff.dashboard');
+
+    // Customer Dashboard
+    Route::get('/customer/dashboard', [
+        DashboardController::class,
+        'customerDashboard'
+    ])->middleware('role:customer')
+        ->name('customer.dashboard');
+
+});
+
+
+
 
 
 Route::middleware(['auth', 'role:staff'])
@@ -39,9 +118,11 @@ Route::middleware(['auth', 'role:staff'])
     ->name('staff.')
     ->group(function () {
 
-        Route::get('/dashboard', [LaundryRequestController::class, 'staffdashboard'])
-            ->name('staff.dashboard');
- 
+
+       Route::get('/staff/dashboard', [LaundryRequestController::class, 'staffDashboard'])
+            ->name('dashboard');
+
+
         Route::patch(
             '/requests/{laundryRequest}/status',
             [LaundryRequestController::class, 'staffupdate']
@@ -55,7 +136,7 @@ Route::middleware(['auth', 'role:staff'])
             ->name('requests.show');
 
 
-        
+
 
 
     });
