@@ -79,12 +79,23 @@
         </div>
 
         {{-- Login Button --}}
-        <button
+               <button
             type="submit"
             class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition duration-200"
         >
             Sign In
         </button>
+
+        {{-- Signup Link --}}
+        <p class="text-center text-sm text-gray-600 mt-4">
+            Don't have an account?
+            <a href="{{ route('register') }}"
+                class="text-blue-600 hover:text-blue-700 font-semibold transition">
+                Sign Up
+            </a>
+        </p>
+
+     
 
     </form>
 

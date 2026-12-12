@@ -9,7 +9,11 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Branch;
 use App\Models\PickupInformation;
 use App\Http\Requests\UpdateLaundryRequestStatus;
+use Mailtrap\MailtrapClient;
+use Mailtrap\Mime\MailtrapEmail;
+use Symfony\Component\Mime\Address;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 class LaundryRequestController extends Controller
 {
 
@@ -68,7 +72,7 @@ class LaundryRequestController extends Controller
             'branch_id' => ['required', 'exists:branches,id'],
             'fulfillment_type' => ['required', 'in:pickup,walk_in'],
             'status' => ['required', 'in:pending,approved,processing,completed,cancelled'],
-      
+
         ]);
 
         $laundryRequest->update($validated);
@@ -140,20 +144,81 @@ class LaundryRequestController extends Controller
     }
 
 
-    public function staffupdate(Request $request, LaundryRequest $laundryRequest)
-    {
-        $validated = $request->validate([
-            'status' => 'required|in:pending,approved,processing,completed,cancelled',
-        ]);
+    
+public function staffupdate(Request $request, LaundryRequest $laundryRequest)
+{
+    $validated = $request->validate([
+        'status' => 'required|in:pending,approved,processing,completed,cancelled',
+    ]);
 
-        $laundryRequest->update([
-            'status' => $validated['status'],
-        ]);
+    // Get the previous status
+    $oldStatus = $laundryRequest->status;
 
+    // Check if the status actually changed
+    $newStatus = $validated['status'];
+
+    if ($oldStatus === $newStatus) {
         return redirect()
             ->route('staff.requests.index')
-            ->with('success', 'Request status updated successfully.');
+            ->with('success', 'No status changes were made.');
     }
+
+    // Update the request status
+    $laundryRequest->update([
+        'status' => $newStatus,
+    ]);
+
+    // Get customer information
+    $customer = $laundryRequest->customer;
+
+    // Send email notification
+    try {
+
+        if ($customer && $customer->email) {
+
+            $email = (new MailtrapEmail())
+                ->from(new Address(
+                    config('services.mailtrap.from_address'),
+                    config('services.mailtrap.from_name')
+                ))
+                ->to(new Address(config('services.mailtrap.test_to')))
+                ->subject('Laundry Hub - Order Status Update')
+                ->category('Order Status Update')
+                ->text(
+                    "Hello {$customer->name},\n\n" .
+
+                    "Your laundry request status has been updated.\n\n" .
+
+                    "Order Details:\n" .
+                    "Order Number: #{$laundryRequest->id}\n" .
+                    "Previous Status: " . ucfirst($oldStatus) . "\n" .
+                    "New Status: " . ucfirst($newStatus) . "\n\n" .
+
+                    "Thank you for choosing Laundry Hub!\n\n" .
+                    "Laundry Hub Team"
+                );
+
+            $mailtrap = MailtrapClient::initSendingEmails(
+                apiKey: config('services.mailtrap.api_token')
+            );
+
+            $mailtrap->send($email);
+        }
+
+    } catch (\Throwable $e) {
+
+        // Log email errors without undoing the status update
+        Log::error('Laundry status notification email failed.', [
+            'order_id' => $laundryRequest->id,
+            'customer_email' => $customer->email ?? null,
+            'error' => $e->getMessage(),
+        ]);
+    }
+
+    return redirect()
+        ->route('staff.requests.index')
+        ->with('success', 'Request status updated successfully. Customer email notification has been processed.');
+}
 
 
     public function staffdashboard()
@@ -245,11 +310,16 @@ class LaundryRequestController extends Controller
 
 
 
+
     public function customerstore(StoreLaundryRequest $request)
     {
         $validated = $request->validated();
 
-        $order = DB::transaction(function () use ($validated) {
+        // Get authenticated customer
+        $customer = auth()->user();
+
+        // Save laundry order inside a database transaction
+        $order = DB::transaction(function () use ($validated, $customer) {
 
             // Get the selected branch
             $branch = Branch::findOrFail($validated['branch_id']);
@@ -257,15 +327,12 @@ class LaundryRequestController extends Controller
             // Determine fulfillment type
             $fulfillmentType = $validated['fulfillment_type'];
 
-            // Create parent laundry request first
+            // Create parent laundry request
             $order = LaundryRequest::create([
-                'customer_id' => auth()->id(),
+                'customer_id' => $customer->id,
                 'branch_id' => $branch->id,
                 'fulfillment_type' => $fulfillmentType,
-
-                // Pickup price will be stored in request_items instead
                 'fulfillment_fee' => 0,
-
                 'pickup_information_id' => $validated['pickup_information_id'] ?? null,
                 'status' => 'pending',
                 'notes' => $validated['notes'] ?? null,
@@ -276,8 +343,6 @@ class LaundryRequestController extends Controller
             // Create regular laundry request items
             foreach ($validated['items'] as $item) {
 
-                // Get service assigned to this branch
-                // Exclude Pickup to prevent duplicate charges
                 $service = $branch->services()
                     ->wherePivot('is_active', true)
                     ->where('services.id', $item['service_id'])
@@ -285,19 +350,16 @@ class LaundryRequestController extends Controller
                     ->where('services.service_name', '!=', 'Pickup')
                     ->first();
 
-                // Check service availability
                 if (!$service) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
                         'items' => 'One or more selected services are unavailable at this branch.',
                     ]);
                 }
 
-                // Calculate service price
                 $unitPrice = (float) $service->price;
                 $quantity = (int) $item['quantity'];
                 $subtotal = $unitPrice * $quantity;
 
-                // Save regular request item
                 $order->items()->create([
                     'service_id' => $service->id,
                     'quantity' => $quantity,
@@ -308,7 +370,7 @@ class LaundryRequestController extends Controller
                 $total += $subtotal;
             }
 
-            // Save Pickup as a request item if pickup was selected
+            // Add Pickup service as a request item
             if ($fulfillmentType === 'pickup') {
 
                 $pickupService = $branch->services()
@@ -337,9 +399,61 @@ class LaundryRequestController extends Controller
             return $order;
         });
 
+        // Send order confirmation email AFTER successful transaction
+        $emailSent = false;
+
+        try {
+
+            $email = (new MailtrapEmail())
+                ->from(new Address(
+                    config('services.mailtrap.from_address'),
+                    config('services.mailtrap.from_name')
+                ))
+                ->to(new Address(config('services.mailtrap.test_to')))
+                ->subject('Laundry Hub - Order Confirmation')
+                ->category('Order Confirmation')
+                ->text(
+                    "Hello {$customer->name},\n\n" .
+                    "Thank you for placing your laundry request with Laundry Hub!\n\n" .
+                    "Your laundry request has been successfully submitted.\n\n" .
+                    "Order Details:\n" .
+                    "Order Number: #{$order->id}\n" .
+                    "Branch: {$order->branch->name}\n" .
+                    "Fulfillment Type: " . ucfirst($order->fulfillment_type) . "\n" .
+                    "Total Amount: PHP " . number_format($order->total_amount, 2) . "\n" .
+                    "Order Status: " . ucfirst($order->status) . "\n\n" .
+                    "We will notify you when your order status changes.\n\n" .
+                    "Thank you for choosing Laundry Hub!"
+                );
+
+            $mailtrap = MailtrapClient::initSendingEmails(
+                apiKey: config('services.mailtrap.api_token')
+            );
+
+            $mailtrap->send($email);
+
+            $emailSent = true;
+
+        } catch (\Throwable $e) {
+
+            // Keep the order even if email sending fails
+            Log::error('Laundry order confirmation email failed.', [
+                'order_id' => $order->id,
+                'customer_email' => $customer->email,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        if ($emailSent) {
+            return redirect()
+                ->route('customer.requests.index')
+                ->with('success', 'Laundry request submitted successfully! A confirmation email has been sent to your email address.');
+        }
+
         return redirect()
             ->route('customer.requests.index')
-            ->with('success', 'Laundry request submitted successfully!');
+            ->with('success', 'Laundry request submitted successfully!')
+            ->with('warning', 'Your order was saved, but the confirmation email could not be sent.');
     }
 
 
@@ -381,14 +495,14 @@ class LaundryRequestController extends Controller
 
 
 
-     // This is for customer viewing services per branch if active
+    // This is for customer viewing services per branch if active
     public function branchServices(Branch $branch)
     {
         // Get active services assigned to this branch
         $services = $branch->services()
-        ->where('service_name', '!=', 'Pickup')
-        ->where('status', 'active')
-        ->get();
+            ->where('service_name', '!=', 'Pickup')
+            ->where('status', 'active')
+            ->get();
 
         return view('customer.branches.services', compact(
             'branch',

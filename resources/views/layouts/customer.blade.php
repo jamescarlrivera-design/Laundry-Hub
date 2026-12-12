@@ -43,6 +43,10 @@
                 <a href="{{ route('customer.services.index') }}" class="block px-4 py-3 rounded-lg text-gray-300 hover:bg-blue-700 hover:text-white">
                     Services
                 </a>
+
+                <a href="{{ route('customer.pickup-informations.index') }}" class="block px-4 py-3 rounded-lg text-gray-300 hover:bg-blue-700 hover:text-white">
+                    Pickup Information
+                </a>
             </nav>
         </aside>
 

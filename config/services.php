@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+
+    'mailtrap' => [
+        'api_token' => env('MAILTRAP_API_TOKEN'),
+        'from_address' => env('MAILTRAP_FROM_ADDRESS'),
+        'from_name' => env('MAILTRAP_FROM_NAME', 'Laundry Hub'),
+        'test_to' => env('MAILTRAP_TEST_TO'),
+    ],
+
 ];

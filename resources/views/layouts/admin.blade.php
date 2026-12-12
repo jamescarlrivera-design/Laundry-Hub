@@ -36,20 +36,16 @@
                     Laundry Requests
                 </a>
 
-                <a href="#" class="block px-4 py-3 rounded-lg text-gray-300 hover:bg-blue-700 hover:text-white">
+                <a href="{{  route('admin.branches.index') }}" class="block px-4 py-3 rounded-lg text-gray-300 hover:bg-blue-700 hover:text-white">
                     Branches
                 </a>
 
-                <a href="#" class="block px-4 py-3 rounded-lg text-gray-300 hover:bg-blue-700 hover:text-white">
+                <a href="{{ route('admin.services.index') }}" class="block px-4 py-3 rounded-lg text-gray-300 hover:bg-blue-700 hover:text-white">
                     Services
                 </a>
 
                 <a href="{{ route('admin.employees.index') }}" class="block px-4 py-3 rounded-lg text-gray-300 hover:bg-blue-700 hover:text-white">
                     Staff Management
-                </a>
-
-                <a href="#" class="block px-4 py-3 rounded-lg text-gray-300 hover:bg-blue-700 hover:text-white">
-                    Customers
                 </a>
 
             </nav>

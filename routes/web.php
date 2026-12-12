@@ -8,6 +8,7 @@ use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\PickupInformationController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -123,8 +124,11 @@ Route::middleware(['auth', 'role:staff'])
     ->group(function () {
 
 
-       Route::get('/staff/dashboard', [LaundryRequestController::class, 'staffDashboard'])
+        Route::get('/staff/dashboard', [LaundryRequestController::class, 'staffDashboard'])
             ->name('dashboard');
+
+        Route::get('/staff/services', [ServiceController::class, 'staffindex'])
+            ->name('services.index');
 
 
         Route::patch(
@@ -151,6 +155,11 @@ Route::middleware(['auth', 'role:customer'])
     ->name('customer.')
     ->group(function () {
         //to show requests order
+
+        Route::resource(
+            'pickup-informations',
+            PickupInformationController::class
+        )->except(['show']);
         
         Route::get('/requests/create', [LaundryRequestController::class, 'customercreate'])
             ->name('requests.create');

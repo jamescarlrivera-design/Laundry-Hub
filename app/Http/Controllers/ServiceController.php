@@ -26,6 +26,14 @@ class ServiceController extends Controller
         return view('customer.services.index', compact('services'));
     }
 
+        public function staffindex()
+    {
+        $services = Service::latest()->paginate(10);
+
+        return view('staff.services.index', compact('services'));
+    }
+
+
 
 
     // Show create service form
@@ -155,4 +163,9 @@ class ServiceController extends Controller
             ->route('admin.services.index')
             ->with('success', 'Service deleted successfully!');
     }
+
+
+
+
+  
 }
