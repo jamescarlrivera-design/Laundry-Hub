@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Staff Dashboard') | Laundry Hub</title>
+    <title>@yield('title', 'Customer Dashboard') | Laundry Hub</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -17,7 +17,7 @@
         <aside class="w-64 bg-slate-900 text-white min-h-screen">
             <div class="p-6 border-b border-gray-700">
                 <h1 class="text-xl font-bold">Laundry Hub</h1>
-                <p class="text-sm text-gray-400">Admin Panel</p>
+                <p class="text-sm text-gray-400">Customer Panel</p>
             </div>
 
             <nav class="p-4 space-y-2">
@@ -56,7 +56,7 @@
             {{-- Top Navigation --}}
             <header class="bg-white shadow-sm px-6 py-4 flex justify-between items-center">
                 <h2 class="text-xl font-semibold text-gray-800">
-                    @yield('page-heading', 'Dashboard')
+                    
                 </h2>
 
                 <div class="flex items-center gap-4">

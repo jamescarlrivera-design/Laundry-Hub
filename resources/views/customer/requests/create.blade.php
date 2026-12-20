@@ -495,40 +495,55 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     
 
-                    {{-- Grand Total --}}
-                    <div class="bg-blue-50 border border-blue-200 rounded-xl p-5 mb-8">
+                    
+        {{-- Order Summary --}}
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-5 mb-8">
 
-                        <h4 class="font-bold text-gray-800 text-lg mb-4">
-                            Order Summary
-                        </h4>
+                <h4 class="font-bold text-gray-800 text-lg mb-4">
+                    Order Summary
+                 </h4>
 
-                        <div class="flex justify-between text-gray-600 mb-2">
-                            <span>Total Services</span>
-                            <span id="total-services">0</span>
-                        </div>
-                        {{-- Fulfillment Fee --}}
-<div class="flex justify-between text-gray-600 mb-3">
-    <span>Fulfillment Fee</span>
-    <span id="fulfillment-fee">₱0.00</span>
+             {{-- Selected Services List --}}
+             <div id="summary-services" class="space-y-3 mb-4">
+
+         <p class="text-sm text-gray-500 text-center py-3">
+            No services selected yet.
+        </p>
+
+    </div>
+
+    <div class="border-t border-blue-200 pt-4 space-y-3">
+
+        <div class="flex justify-between text-gray-600">
+            <span>Total Services</span>
+            <span id="total-services">0</span>
+        </div>
+
+        <div class="flex justify-between text-gray-600">
+            <span>Total Quantity</span>
+            <span id="total-quantity">0</span>
+        </div>
+
+        <div class="flex justify-between text-gray-600">
+            <span>Fulfillment Fee</span>
+            <span id="fulfillment-fee">₱0.00</span>
+        </div>
+
+        <div class="border-t border-blue-200 pt-4 flex justify-between items-center">
+            <span class="font-bold text-gray-800 text-lg">
+                Grand Total
+            </span>
+
+            <span id="grand-total"
+                  class="text-3xl font-bold text-blue-700">
+                ₱0.00
+            </span>
+        </div>
+
+    </div>
+
 </div>
-
-                        <div class="flex justify-between text-gray-600 mb-3">
-                            <span>Total Quantity</span>
-                            <span id="total-quantity">0</span>
-                        </div>
-
-                        <div class="border-t border-blue-200 pt-4 flex justify-between items-center">
-                            <span class="font-bold text-gray-800 text-lg">
-                                Grand Total
-                            </span>
-
-                            <span id="grand-total"
-                                  class="text-3xl font-bold text-blue-700">
-                                ₱0.00
-                            </span>
-                        </div>
-
-                    </div>
+</div>
 
 
                     {{-- Buttons --}}
@@ -566,49 +581,117 @@ document.addEventListener('DOMContentLoaded', function () {
             minimumFractionDigits: 2
         });
 
-        function calculateTotal() {
+        
+function calculateTotal() {
 
-            let grandTotal = 0;
-            let totalServices = 0;
-            let totalQuantity = 0;
+    let grandTotal = 0;
+    let totalServices = 0;
+    let totalQuantity = 0;
 
-            document.querySelectorAll('.request-item').forEach(item => {
+    const summaryContainer = document.getElementById('summary-services');
 
-                const serviceSelect = item.querySelector('.service-select');
-                const quantityInput = item.querySelector('.quantity-input');
+    // Clear previous summary
+    summaryContainer.innerHTML = '';
 
-                const selectedOption = serviceSelect.selectedOptions[0];
+    document.querySelectorAll('.request-item').forEach(item => {
 
-                const price = selectedOption
-                    ? parseFloat(selectedOption.dataset.price) || 0
-                    : 0;
+        const serviceSelect = item.querySelector('.service-select');
+        const quantityInput = item.querySelector('.quantity-input');
 
-                const quantity = Math.max(
-                    0,
-                    parseInt(quantityInput.value) || 0
-                );
+        const selectedOption = serviceSelect.selectedOptions[0];
 
-                const subtotal = price * quantity;
+        const price = selectedOption
+            ? parseFloat(selectedOption.dataset.price) || 0
+            : 0;
 
-                item.querySelector('.unit-price').textContent =
-                    formatter.format(price);
+        const quantity = Math.max(
+            0,
+            parseInt(quantityInput.value) || 0
+        );
 
-                item.querySelector('.item-quantity').textContent =
-                    quantity;
+        const subtotal = price * quantity;
 
-                item.querySelector('.item-subtotal').textContent =
-                    formatter.format(subtotal);
+        const serviceName = selectedOption && serviceSelect.value
+            ? selectedOption.textContent.trim()
+            : '';
 
-                if (serviceSelect.value) {
-                    totalServices++;
-                    totalQuantity += quantity;
-                    grandTotal += subtotal;
-                }
+        // Update individual item display
+        item.querySelector('.unit-price').textContent =
+            formatter.format(price);
 
-            });
+        item.querySelector('.item-quantity').textContent =
+            quantity;
 
+        item.querySelector('.item-subtotal').textContent =
+            formatter.format(subtotal);
 
-                // Get selected fulfillment method
+        if (serviceSelect.value) {
+
+            totalServices++;
+            totalQuantity += quantity;
+            grandTotal += subtotal;
+
+            // Add service to order summary
+            const summaryItem = document.createElement('div');
+
+            summaryItem.className =
+                'border-b border-blue-200 pb-3 last:border-0';
+
+            const serviceTitle = document.createElement('div');
+            serviceTitle.className =
+                'flex justify-between items-center gap-2 font-semibold text-gray-800';
+
+            const name = document.createElement('span');
+            name.textContent = serviceName;
+
+            const unitPrice = document.createElement('span');
+            unitPrice.className = 'text-sm text-blue-600 whitespace-nowrap';
+            unitPrice.textContent = formatter.format(price);
+
+            serviceTitle.appendChild(name);
+            serviceTitle.appendChild(unitPrice);
+
+            const details = document.createElement('div');
+            details.className =
+                'flex justify-between text-sm text-gray-500 mt-1';
+
+            const quantityText = document.createElement('span');
+            quantityText.textContent =
+                `${quantity} × ${formatter.format(price)}`;
+
+            const subtotalText = document.createElement('span');
+            subtotalText.className =
+                'font-semibold text-gray-700';
+
+            subtotalText.textContent =
+                formatter.format(subtotal);
+
+            details.appendChild(quantityText);
+            details.appendChild(subtotalText);
+
+            summaryItem.appendChild(serviceTitle);
+            summaryItem.appendChild(details);
+
+            summaryContainer.appendChild(summaryItem);
+        }
+
+    });
+
+    // Show empty message
+    if (totalServices === 0) {
+
+        const emptyMessage = document.createElement('p');
+
+        emptyMessage.className =
+            'text-sm text-gray-500 text-center py-3';
+
+        emptyMessage.textContent =
+            'No services selected yet.';
+
+        summaryContainer.appendChild(emptyMessage);
+    }
+
+    // Get selected fulfillment method
     const selectedFulfillment = document.querySelector(
         'input[name="fulfillment_type"]:checked'
     );
@@ -620,20 +703,21 @@ document.addEventListener('DOMContentLoaded', function () {
     // Add fulfillment fee
     grandTotal += fulfillmentFee;
 
-            document.getElementById('total-services').textContent =
-                totalServices;
+    // Update summary totals
+    document.getElementById('total-services').textContent =
+        totalServices;
 
-            document.getElementById('total-quantity').textContent =
-                totalQuantity;
-            
-            document.getElementById('fulfillment-fee').textContent =
+    document.getElementById('total-quantity').textContent =
+        totalQuantity;
+
+    document.getElementById('fulfillment-fee').textContent =
         formatter.format(fulfillmentFee);
 
-            document.getElementById('grand-total').textContent =
-                formatter.format(grandTotal);
+    document.getElementById('grand-total').textContent =
+        formatter.format(grandTotal);
 
-            
-        }
+}
+
 
         // Add another service
         addButton.addEventListener('click', function () {
