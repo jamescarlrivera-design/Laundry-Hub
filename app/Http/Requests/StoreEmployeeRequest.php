@@ -35,6 +35,11 @@ class StoreEmployeeRequest extends FormRequest
                 'array',
                 'min:1',
             ],
+            'contact_number' => [
+                'required',
+                'string',
+                'max:20',
+            ],
 
             'branch_ids.*' => [
                 'required',

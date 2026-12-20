@@ -48,6 +48,7 @@ class AdminController extends Controller
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
+                'contact_number' => $validated['contact_number'],
                 'role' => 'staff',
             ]);
 
@@ -62,79 +63,84 @@ class AdminController extends Controller
 
 
     public function edit(User $employee)
-{
-    // Get all available branches
-    $branches = Branch::orderBy('name')->get();
+    {
+        // Get all available branches
+        $branches = Branch::orderBy('name')->get();
 
-    // Get the employee's currently assigned branch IDs
-    $assignedBranches = $employee->branches->pluck('id')->toArray();
+        // Get the employee's currently assigned branch IDs
+        $assignedBranches = $employee->branches->pluck('id')->toArray();
 
-    return view('admin.employees.edit', compact(
-        'employee',
-        'branches',
-        'assignedBranches'
-    ));
-}
+        return view('admin.employees.edit', compact(
+            'employee',
+            'branches',
+            'assignedBranches'
+        ));
+    }
 
-public function update(Request $request, User $employee): RedirectResponse
-{
-    $validated = $request->validate([
-        'name' => [
-            'required',
-            'string',
-            'max:255',
-        ],
+    public function update(Request $request, User $employee): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+            ],
 
-        'email' => [
-            'required',
-            'email',
-            'max:255',
-            Rule::unique('users', 'email')->ignore($employee->id),
-        ],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($employee->id),
+            ],
 
-        'password' => [
-            'nullable',
-            'string',
-            'min:8',
-            'confirmed',
-        ],
+            'password' => [
+                'nullable',
+                'string',
+                'min:8',
+                'confirmed',
+            ],
+            'contact_number' => [
+                'nullable',
+                'string',
+                'max:20',
+            ],
 
-        'branch_ids' => [
-            'required',
-            'array',
-            'min:1',
-        ],
+            'branch_ids' => [
+                'required',
+                'array',
+                'min:1',
+            ],
 
-        'branch_ids.*' => [
-            'required',
-            'exists:branches,id',
-            'distinct',
-        ],
-    ]);
-
-    DB::transaction(function () use ($validated, $employee) {
-
-        $employee->update([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
+            'branch_ids.*' => [
+                'required',
+                'exists:branches,id',
+                'distinct',
+            ],
         ]);
 
-        // Only update password if a new password was provided
-        if (!empty($validated['password'])) {
+        DB::transaction(function () use ($validated, $employee) {
+
             $employee->update([
-                'password' => Hash::make($validated['password']),
+                'name' => $validated['name'],
+                'email' => $validated['email'],
             ]);
-        }
 
-        // Update assigned branches
-        $employee->branches()->sync($validated['branch_ids']);
-    });
+            // Only update password if a new password was provided
+            if (!empty($validated['password'])) {
+                $employee->update([
+                    'password' => Hash::make($validated['password']),
+                ]);
+            }
 
-    return redirect()
-        ->route('admin.employees.index')
-        ->with('success', 'Employee account updated successfully!');
-}
-    
+            // Update assigned branches
+            $employee->branches()->sync($validated['branch_ids']);
+        });
+
+        return redirect()
+            ->route('admin.employees.index')
+            ->with('success', 'Employee account updated successfully!');
+    }
+
 
     // View individual employee
     public function show(User $employee): View

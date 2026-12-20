@@ -1,4 +1,3 @@
-
 @extends('layouts.staff')
 @section('content')
     <div class="max-w-7xl mx-auto px-6 py-8">
@@ -29,27 +28,23 @@
                 </div>
 
                 <span class="text-sm font-semibold text-blue-700 bg-blue-50 px-3 py-1.5 rounded-full">
-                    {{ auth()->user()->branch ? 1 : 0 }} Branch Assigned
+                    {{ auth()->user()->branches()->count() }}
+                    {{ auth()->user()->branches()->count() === 1 ? 'Branch Assigned' : 'Branches Assigned' }}
                 </span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
 
-                @forelse([auth()->user()->branch] as $branch)
+                @forelse(auth()->user()->branches as $branch)
 
                     <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition">
 
                         <div class="flex items-center justify-between mb-5">
 
                             <div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center">
-                                <svg class="w-6 h-6 text-blue-600"
-                                     fill="none"
-                                     stroke="currentColor"
-                                     viewBox="0 0 24 24">
-                                    <path stroke-linecap="round"
-                                          stroke-linejoin="round"
-                                          stroke-width="2"
-                                          d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/>
+                                <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4" />
                                 </svg>
                             </div>
 
@@ -95,14 +90,14 @@
         </div>
 
         {{-- Dashboard Statistics --}}
-        
+
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-        
+
             {{-- Pending Requests --}}
             <div class="bg-white border rounded-xl shadow-sm p-6">
-                
-                
-                
+
+
+
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-sm text-gray-500">Pending Requests</p>
@@ -112,16 +107,14 @@
                     </div>
 
                     <div class="bg-yellow-100 p-3 rounded-xl">
-                        <svg class="w-7 h-7 text-yellow-600" fill="none"
-                            stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        <svg class="w-7 h-7 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                     </div>
                 </div>
             </div>
-           
+
             {{-- Processing Requests --}}
             <div class="bg-white border rounded-xl shadow-sm p-6">
                 <div class="flex items-center justify-between">
@@ -133,11 +126,9 @@
                     </div>
 
                     <div class="bg-blue-100 p-3 rounded-xl">
-                        <svg class="w-7 h-7 text-blue-600" fill="none"
-                            stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M4 6h16M4 12h16M4 18h16"/>
+                        <svg class="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
                     </div>
                 </div>
@@ -154,11 +145,8 @@
                     </div>
 
                     <div class="bg-green-100 p-3 rounded-xl">
-                        <svg class="w-7 h-7 text-green-600" fill="none"
-                            stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M5 13l4 4L19 7"/>
+                        <svg class="w-7 h-7 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                         </svg>
                     </div>
                 </div>

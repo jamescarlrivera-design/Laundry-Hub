@@ -15,14 +15,14 @@ class LaundryRequestPolicy
     }
 
 
-     public function view(User $user, LaundryRequest $laundryRequest): bool
+    public function view(User $user, LaundryRequest $laundryRequest): bool
     {
         if ($user->role === 'admin') {
             return true;
         }
 
         return $user->role === 'staff'
-            && $user->branch()
+            && $user->branches()
                 ->where('branches.id', $laundryRequest->branch_id)
                 ->exists();
     }

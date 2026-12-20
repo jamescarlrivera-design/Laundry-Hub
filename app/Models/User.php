@@ -21,7 +21,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
-        'mobile_number',
+        'contact_number',
         'role',
         'password',
     ];
@@ -62,7 +62,7 @@ class User extends Authenticatable
 
     public function branches()
     {
-        return $this->belongsToMany(Branch::class)
+        return $this->belongsToMany(Branch::class, 'branch_user')
             ->withTimestamps();
     }
 

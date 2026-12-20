@@ -67,6 +67,22 @@
                         @enderror
                     </div>
 
+                    {{-- Contact Number --}}
+                <div>
+                      <label class="block text-sm font-semibold text-gray-700 mb-2">
+                      Contact Number <span class="text-red-500">*</span>
+                        </label>
+
+                        <input type="tel" name="contact_number"
+                             value="{{ old('contact_number') }}"
+                             placeholder="09XXXXXXXXX"
+                             class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500">
+
+                        @error('contact_number')
+                           <p class="text-sm text-red-500 mt-1">{{ $message }}</p>
+                       @enderror
+                 </div>
+
                   
 
                 </div>

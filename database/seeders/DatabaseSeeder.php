@@ -26,9 +26,11 @@ class DatabaseSeeder extends Seeder
             BranchSeeder::class,
             UserSeeder::class,
             ServiceSeeder::class,
+            BranchUserSeeder::class,
             PickupInformationSeeder::class,
             BranchServiceSeeder::class,
             LaundryRequestSeeder::class,
+            
 
         ]);
     }

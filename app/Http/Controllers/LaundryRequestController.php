@@ -95,27 +95,41 @@ class LaundryRequestController extends Controller
     }
 
 
+
     public function staffIndex(Request $request)
     {
+        $user = auth()->user();
 
+        // Only branches assigned to this staff member
+        $branchIds = $user->branches()->pluck('branches.id');
 
-        $branchId = auth()->user()->branch_id;
+        $query = LaundryRequest::with(['customer', 'branch'])
+            ->whereIn('branch_id', $branchIds);
 
-        $requests = LaundryRequest::with([
-            'customer',
-            'branch',
-            'items.service'
-        ])
-            ->where('branch_id', $branchId)
-            ->when($request->status, function ($query, $status) {
-                $query->where('status', $status);
-            })
-            ->paginate(10)
-            ->withQueryString();
+        // Filter by selected branch
+        if ($request->filled('branch_id')) {
+            abort_unless(
+                $branchIds->contains((int) $request->branch_id),
+                403
+            );
 
+            $query->where('branch_id', $request->branch_id);
+        }
+
+        // Filter by status
+        if ($request->filled('status')) {
+            $request->validate([
+                'status' => 'in:pending,approved,processing,completed,cancelled',
+            ]);
+
+            $query->where('status', $request->status);
+        }
+
+        $requests = $query->latest()->paginate(10);
 
         return view('staff.requests.index', compact('requests'));
     }
+
 
 
     public function staffShow(LaundryRequest $request)
@@ -144,81 +158,81 @@ class LaundryRequestController extends Controller
     }
 
 
-    
-public function staffupdate(Request $request, LaundryRequest $laundryRequest)
-{
-    $validated = $request->validate([
-        'status' => 'required|in:pending,approved,processing,completed,cancelled',
-    ]);
 
-    // Get the previous status
-    $oldStatus = $laundryRequest->status;
+    public function staffupdate(Request $request, LaundryRequest $laundryRequest)
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:pending,approved,processing,completed,cancelled',
+        ]);
 
-    // Check if the status actually changed
-    $newStatus = $validated['status'];
+        // Get the previous status
+        $oldStatus = $laundryRequest->status;
 
-    if ($oldStatus === $newStatus) {
-        return redirect()
-            ->route('staff.requests.index')
-            ->with('success', 'No status changes were made.');
-    }
+        // Check if the status actually changed
+        $newStatus = $validated['status'];
 
-    // Update the request status
-    $laundryRequest->update([
-        'status' => $newStatus,
-    ]);
-
-    // Get customer information
-    $customer = $laundryRequest->customer;
-
-    // Send email notification
-    try {
-
-        if ($customer && $customer->email) {
-
-            $email = (new MailtrapEmail())
-                ->from(new Address(
-                    config('services.mailtrap.from_address'),
-                    config('services.mailtrap.from_name')
-                ))
-                ->to(new Address(config('services.mailtrap.test_to')))
-                ->subject('Laundry Hub - Order Status Update')
-                ->category('Order Status Update')
-                ->text(
-                    "Hello {$customer->name},\n\n" .
-
-                    "Your laundry request status has been updated.\n\n" .
-
-                    "Order Details:\n" .
-                    "Order Number: #{$laundryRequest->id}\n" .
-                    "Previous Status: " . ucfirst($oldStatus) . "\n" .
-                    "New Status: " . ucfirst($newStatus) . "\n\n" .
-
-                    "Thank you for choosing Laundry Hub!\n\n" .
-                    "Laundry Hub Team"
-                );
-
-            $mailtrap = MailtrapClient::initSendingEmails(
-                apiKey: config('services.mailtrap.api_token')
-            );
-
-            $mailtrap->send($email);
+        if ($oldStatus === $newStatus) {
+            return redirect()
+                ->route('staff.requests.index')
+                ->with('success', 'No status changes were made.');
         }
 
-    } catch (\Throwable $e) {
-
-        // Log email errors without undoing the status update
-        Log::error('Laundry status notification email failed.', [
-            'order_id' => $laundryRequest->id,
-            'customer_email' => $customer->email ?? null,
-            'error' => $e->getMessage(),
+        // Update the request status
+        $laundryRequest->update([
+            'status' => $newStatus,
         ]);
-    }
 
-    return redirect()
-        ->route('staff.requests.index')
-        ->with('success', 'Request status updated successfully. Customer email notification has been processed.');
-}
+        // Get customer information
+        $customer = $laundryRequest->customer;
+
+        // Send email notification
+        try {
+
+            if ($customer && $customer->email) {
+
+                $email = (new MailtrapEmail())
+                    ->from(new Address(
+                        config('services.mailtrap.from_address'),
+                        config('services.mailtrap.from_name')
+                    ))
+                    ->to(new Address(config('services.mailtrap.test_to')))
+                    ->subject('Laundry Hub - Order Status Update')
+                    ->category('Order Status Update')
+                    ->text(
+                        "Hello {$customer->name},\n\n" .
+
+                        "Your laundry request status has been updated.\n\n" .
+
+                        "Order Details:\n" .
+                        "Order Number: #{$laundryRequest->id}\n" .
+                        "Previous Status: " . ucfirst($oldStatus) . "\n" .
+                        "New Status: " . ucfirst($newStatus) . "\n\n" .
+
+                        "Thank you for choosing Laundry Hub!\n\n" .
+                        "Laundry Hub Team"
+                    );
+
+                $mailtrap = MailtrapClient::initSendingEmails(
+                    apiKey: config('services.mailtrap.api_token')
+                );
+
+                $mailtrap->send($email);
+            }
+
+        } catch (\Throwable $e) {
+
+            // Log email errors without undoing the status update
+            Log::error('Laundry status notification email failed.', [
+                'order_id' => $laundryRequest->id,
+                'customer_email' => $customer->email ?? null,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return redirect()
+            ->route('staff.requests.index')
+            ->with('success', 'Request status updated successfully. Customer email notification has been processed.');
+    }
 
 
     public function staffdashboard()

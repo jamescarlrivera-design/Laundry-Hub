@@ -57,7 +57,7 @@ class DashboardController extends Controller
 
     public function staffDashboard()
     {
-        $branchIds = auth()->user()->branch()->pluck('branches.id');
+        $branchIds = auth()->user()->branches()->pluck('branches.id');
 
         $query = LaundryRequest::whereIn('branch_id', $branchIds);
 

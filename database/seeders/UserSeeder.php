@@ -15,11 +15,11 @@ class UserSeeder extends Seeder
     public function run(): void
     {
 
-           $branch1 = Branch::findOrFail(2);
-           $branch2 = Branch::findOrFail(3);
+        $branch1 = Branch::findOrFail(2);
+        $branch2 = Branch::findOrFail(3);
 
 
-           User::create([
+        User::create([
             'name' => 'Phanes',
             'email' => 'admin@gmail.com',
             'role' => 'admin',
@@ -27,15 +27,19 @@ class UserSeeder extends Seeder
         ]);
 
 
-          // Staff account
-        User::create([
+        // Staff account
+        $user = User::create([
             'name' => 'Nukvah',
             'email' => 'staff@gmail.com',
             'role' => 'staff',
             'password' => Hash::make('password123'),
-            'branch_id' => $branch1->id,
         ]);
 
+        // Assign staff to multiple branches
+        $user->branches()->sync([
+            $branch1->id,
+            $branch2->id,
+        ]);
         // Customer account
         User::create([
             'name' => 'Traveler',
